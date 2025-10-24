@@ -1,0 +1,1490 @@
+<!DOCTYPE html> 
+<html lang="en"> 
+  <head> 
+    <meta charset="UTF-8" /> 
+    <title>Periodic Table with Grid Positioning</title> 
+    <style> 
+      body { 
+        font-family: Arial, sans-serif; 
+      } 
+ 
+      .ptable { 
+        display: grid; 
+        grid-template-columns: repeat(18, 60px); 
+        grid-template-rows: repeat(7, 60px); 
+        gap: 4px; 
+        margin: 20px; 
+      } 
+ 
+      .element { 
+        border: 1px solid #666; 
+        background: #f0f0f0; 
+        display: flex; 
+        flex-direction: column; 
+        justify-content: center; 
+        align-items: center; 
+        cursor: pointer; 
+        text-align: center; 
+        padding: 2px; 
+      } 
+ 
+      .element img { 
+        max-width: 100%; 
+        max-height: 40px; 
+        object-fit: contain; 
+      } 
+ 
+      .overlay, 
+      .info-panel { 
+        display: none; 
+        position: fixed; 
+        z-index: 100; 
+      } 
+      .overlay { 
+        top: 0; 
+        left: 0; 
+        width: 100%; 
+        height: 100%; 
+        background: rgba(0, 0, 0, 0.3); 
+      } 
+      .info-panel { 
+        top: 50%; 
+        left: 50%; 
+        transform: translate(-50%, -50%); 
+        background: white; 
+        border: 2px solid #333; 
+        padding: 20px; 
+        max-width: 300px; 
+      } 
+      .close-btn { 
+        float: right; 
+        cursor: pointer; 
+      } 
+      #elemImage { 
+        max-width: 100%; 
+        max-height: 150px; 
+        display: block; 
+        margin: 10px auto; 
+        object-fit: contain; 
+      } 
+    </style> 
+  </head> 
+  <body> 
+    <div class="ptable" id="ptable"></div> 
+ 
+    <div class="overlay" id="overlay"></div> 
+    <div class="info-panel" id="infoPanel"> 
+      <span class="close-btn" onclick="hideInfo()">×</span> 
+      <h2 id="elemName"></h2> 
+      <img id="elemImage" src="" alt="" /> 
+      <p><strong>Symbol:</strong> <span id="elemSymbol"></span></p> 
+      <p><strong>Number:</strong> <span id="elemNumber"></span></p> 
+      <p><strong>Mass / Unit:</strong> <span id="elemUnit"></span></p> 
+      <p id="elemDesc"></p> 
+    </div> 
+ 
+    <script> 
+      const elements = [ 
+        { 
+          number: 1, 
+          symbol: "H", 
+          name: "Hydrogen", 
+          unit: "1.008 u", 
+          image: "https://images-of-elements.com/hydrogen.jpg", 
+          description: 
+            "Hydrogen is the lightest element and is the most abundant chemical substance in the Universe.", 
+ 
+          gridRow: 1, 
+          gridCol: 1, 
+        }, 
+        { 
+          number: 2, 
+          symbol: "He", 
+          name: "Helium", 
+          unit: "4.0026 u", 
+          image: "https://images-of-elements.com/helium.jpg", 
+          description: 
+            "Helium is a colorless, odorless, inert gas that is the second lightest element.", 
+ 
+          gridRow: 1, 
+          gridCol: 18, 
+        }, 
+        { 
+          number: 3, 
+          symbol: "Li", 
+          name: "Lithium", 
+          unit: "6.94 u", 
+          image: "https://images-of-elements.com/lithium.jpg", 
+          description: 
+            "Lithium is a soft, silvery metal and is the lightest solid element under standard conditions.", 
+ 
+          gridRow: 2, 
+          gridCol: 1, 
+        }, 
+        { 
+          number: 4, 
+          symbol: "Be", 
+          name: "Beryllium", 
+          unit: "9.0122 u", 
+          image: "https://images-of-elements.com/beryllium.jpg", 
+          description: 
+            "Beryllium is a hard, grayish metal naturally found in mineral rocks, coal, soil, and volcanic dust.", 
+ 
+          gridRow: 2, 
+          gridCol: 2, 
+        }, 
+        { 
+          number: 5, 
+          symbol: "B", 
+          name: "Boron", 
+          unit: "10.81 u", 
+          image: "https://images-of-elements.com/boron.jpg", 
+          description: 
+            "Boron is a metalloid essential for plant growth and has various industrial applications.", 
+          gridRow: 2, 
+          gridCol: 13, 
+        }, 
+        { 
+          number: 6, 
+          symbol: "C", 
+          name: "Carbon", 
+          unit: "12.011 u", 
+          image: "https://images-of-elements.com/carbon.jpg", 
+          description: 
+            "Carbon is a nonmetal that is the basis of all known life. It has several forms including graphite and diamond.", 
+          gridRow: 2, 
+          gridCol: 14, 
+        }, 
+        { 
+          number: 7, 
+          symbol: "N", 
+          name: "Nitrogen", 
+          unit: "14.007 u", 
+          image: "https://images-of-elements.com/nitrogen.jpg", 
+          description: 
+            "Nitrogen makes up 78% of Earth's atmosphere and is essential for all living things.", 
+ 
+          gridRow: 2, 
+          gridCol: 15, 
+        }, 
+        { 
+          number: 8, 
+          symbol: "O", 
+          name: "Oxygen", 
+          unit: "15.999 u", 
+          image: "https://images-of-elements.com/oxygen.jpg", 
+          description: 
+            "Oxygen is a reactive nonmetal and oxidizing agent that supports combustion and respiration.", 
+          gridRow: 2, 
+          gridCol: 16, 
+        }, 
+        { 
+          number: 9, 
+          symbol: "F", 
+          name: "Fluorine", 
+          unit: "18.998 u", 
+          image: "https://images-of-elements.com/fluorine.jpg", 
+          description: 
+            "Fluorine is the most electronegative element and is highly reactive, used in toothpaste and Teflon.", 
+          gridRow: 2, 
+          gridCol: 17, 
+        }, 
+        { 
+          number: 10, 
+          symbol: "Ne", 
+          name: "Neon", 
+          unit: "20.180 u", 
+          image: "https://images-of-elements.com/neon.jpg", 
+          description: 
+            "Neon is a noble gas best known for its use in brightly colored advertising signs.", 
+ 
+          gridRow: 2, 
+          gridCol: 18, 
+        }, 
+        { 
+          number: 11, 
+          symbol: "Na", 
+          name: "Sodium", 
+          unit: "22.990 u", 
+          image: "https://images-of-elements.com/sodium.jpg", 
+          description: 
+            "Sodium is a soft, silvery-white metal that reacts violently with water and is essential in human nutrition.", 
+ 
+          gridRow: 3, 
+          gridCol: 1, 
+        }, 
+        { 
+          number: 12, 
+          symbol: "Mg", 
+          name: "Magnesium", 
+          unit: "24.305 u", 
+          image: "https://images-of-elements.com/magnesium.jpg", 
+          description: 
+            "Magnesium is a lightweight metal used in alloys and is vital to many biological processes.", 
+ 
+          gridRow: 3, 
+          gridCol: 2, 
+        }, 
+        { 
+          number: 13, 
+          symbol: "Al", 
+          name: "Aluminum", 
+          unit: "26.982 u", 
+          image: "https://images-of-elements.com/aluminium.jpg", 
+          description: 
+            "Aluminum is a lightweight, corrosion-resistant metal used extensively in transportation and packaging.", 
+ 
+          gridRow: 3, 
+          gridCol: 13, 
+        }, 
+        { 
+          number: 14, 
+          symbol: "Si", 
+          name: "Silicon", 
+          unit: "28.085 u", 
+          image: "https://images-of-elements.com/silicon.jpg", 
+          description: 
+            "Silicon is a metalloid used in electronics and is a major component of sand and glass.", 
+          gridRow: 3, 
+          gridCol: 14, 
+        }, 
+        { 
+          number: 15, 
+          symbol: "P", 
+          name: "Phosphorus", 
+          unit: "30.974 u", 
+          image: "https://images-of-elements.com/phosphorus.jpg", 
+          description: 
+            "Phosphorus is essential to life, forming part of DNA and energy transfer molecules like ATP.", 
+ 
+          gridRow: 3, 
+          gridCol: 15, 
+        }, 
+        { 
+          number: 16, 
+          symbol: "S", 
+          name: "Sulfur", 
+          unit: "32.06 u", 
+          image: "https://images-of-elements.com/sulfur.jpg", 
+          description: 
+            "Sulfur is a bright yellow nonmetal used in fertilizers, batteries, and pharmaceuticals.", 
+ 
+          gridRow: 3, 
+          gridCol: 16, 
+        }, 
+        { 
+          number: 17, 
+          symbol: "Cl", 
+          name: "Chlorine", 
+          unit: "35.45 u", 
+          image: "https://images-of-elements.com/chlorine.jpg", 
+          description: 
+            "Chlorine is a toxic green gas used to disinfect water and in the production of many consumer products.", 
+ 
+          gridRow: 3, 
+          gridCol: 17, 
+        }, 
+        { 
+          number: 18, 
+          symbol: "Ar", 
+          name: "Argon", 
+          unit: "39.948 u", 
+          image: "https://images-of-elements.com/argon.jpg", 
+          description: 
+            "Argon is a noble gas used in light bulbs, welding, and preserving historical documents.", 
+ 
+          gridRow: 3, 
+          gridCol: 18, 
+        }, 
+        { 
+          number: 19, 
+          symbol: "K", 
+          name: "Potassium", 
+          unit: "39.098 u", 
+          image: "https://images-of-elements.com/potassium.jpg", 
+          description: 
+            "Potassium is a soft metal essential to nerve function and is found in bananas and other foods.", 
+ 
+          gridRow: 4, 
+          gridCol: 1, 
+        }, 
+        { 
+          number: 20, 
+          symbol: "Ca", 
+          name: "Calcium", 
+          unit: "40.078 u", 
+          image: "https://images-of-elements.com/calcium.jpg", 
+          description: 
+            "Calcium is essential for bones and teeth and plays a key role in cellular processes.", 
+ 
+          gridRow: 4, 
+          gridCol: 2, 
+        }, 
+        { 
+          number: 21, 
+          symbol: "Sc", 
+          name: "Scandium", 
+          unit: "44.956 u", 
+          image: "https://images-of-elements.com/scandium.jpg", 
+          description: 
+            "Scandium is a soft metal with properties similar to rare earth elements. It's used in aerospace components.", 
+          gridRow: 4, 
+          gridCol: 3, 
+        }, 
+        { 
+          number: 22, 
+          symbol: "Ti", 
+          name: "Titanium", 
+          unit: "47.867 u", 
+          image: "https://images-of-elements.com/titanium.jpg", 
+          description: 
+            "Titanium is a strong, corrosion-resistant metal used in aircraft, medical implants, and sports equipment.", 
+          gridRow: 4, 
+          gridCol: 4, 
+        }, 
+        { 
+          number: 23, 
+          symbol: "V", 
+          name: "Vanadium", 
+          unit: "50.942 u", 
+          image: "https://images-of-elements.com/vanadium.jpg", 
+          description: 
+            "Vanadium is a hard, silver-gray metal used to produce strong steel alloys.", 
+          gridRow: 4, 
+          gridCol: 5, 
+        }, 
+        { 
+          number: 24, 
+          symbol: "Cr", 
+          name: "Chromium", 
+          unit: "51.996 u", 
+          image: "https://images-of-elements.com/chromium.jpg", 
+          description: 
+            "Chromium is used to make stainless steel and in chrome plating due to its shiny appearance and resistance to tarnish.", 
+          gridRow: 4, 
+          gridCol: 6, 
+        }, 
+        { 
+          number: 25, 
+          symbol: "Mn", 
+          name: "Manganese", 
+          unit: "54.938 u", 
+          image: "https://images-of-elements.com/manganese.jpg", 
+          description: 
+            "Manganese is an important component in steel and aluminum alloys and essential to human nutrition.", 
+          gridRow: 4, 
+          gridCol: 7, 
+        }, 
+        { 
+          number: 26, 
+          symbol: "Fe", 
+          name: "Iron", 
+          unit: "55.845 u", 
+          image: "https://images-of-elements.com/iron.jpg", 
+          description: 
+            "Iron is a magnetic metal crucial for the Earth's core and widely used in construction and tools.", 
+          gridRow: 4, 
+          gridCol: 8, 
+        }, 
+        { 
+          number: 27, 
+          symbol: "Co", 
+          name: "Cobalt", 
+          unit: "58.933 u", 
+          image: "https://images-of-elements.com/cobalt.jpg", 
+          description: 
+            "Cobalt is used in batteries, magnets, and pigments. It's also essential in vitamin B12.", 
+          gridRow: 4, 
+          gridCol: 9, 
+        }, 
+        { 
+          number: 28, 
+          symbol: "Ni", 
+          name: "Nickel", 
+          unit: "58.693 u", 
+          image: "https://images-of-elements.com/nickel.jpg", 
+          description: 
+            "Nickel is a corrosion-resistant metal used in coins, batteries, and stainless steel.", 
+          gridRow: 4, 
+          gridCol: 10, 
+        }, 
+        { 
+          number: 29, 
+          symbol: "Cu", 
+          name: "Copper", 
+          unit: "63.546 u", 
+          image: "https://images-of-elements.com/copper.jpg", 
+          description: 
+            "Copper is a highly conductive metal used in electrical wiring and plumbing.", 
+          gridRow: 4, 
+          gridCol: 11, 
+        }, 
+        { 
+          number: 30, 
+          symbol: "Zn", 
+          name: "Zinc", 
+          unit: "65.38 u", 
+          image: "https://images-of-elements.com/zinc.jpg", 
+          description: 
+            "Zinc is used to galvanize steel and is essential for the immune system and enzyme function.", 
+          gridRow: 4, 
+          gridCol: 12, 
+        }, 
+        { 
+          number: 31, 
+          symbol: "Ga", 
+          name: "Gallium", 
+          unit: "69.723 u", 
+          image: "https://images-of-elements.com/gallium.jpg", 
+          description: 
+            "Gallium is a soft metal that melts in your hand and is used in electronics and LEDs.", 
+          gridRow: 4, 
+          gridCol: 13, 
+        }, 
+        { 
+          number: 32, 
+          symbol: "Ge", 
+          name: "Germanium", 
+          unit: "72.630 u", 
+          image: "https://images-of-elements.com/germanium.jpg", 
+          description: 
+            "Germanium is a metalloid used in semiconductors, fiber optics, and solar cells.", 
+          gridRow: 4, 
+          gridCol: 14, 
+        }, 
+        { 
+          number: 33, 
+          symbol: "As", 
+          name: "Arsenic", 
+          unit: "74.922 u", 
+          image: "https://images-of-elements.com/arsenic.jpg", 
+          description: 
+            "Arsenic is a toxic metalloid used in pesticides, wood preservatives, and semiconductors.", 
+          gridRow: 4, 
+          gridCol: 15, 
+        }, 
+        { 
+          number: 34, 
+          symbol: "Se", 
+          name: "Selenium", 
+          unit: "78.971 u", 
+          image: "https://images-of-elements.com/selenium.jpg", 
+          description: 
+            "Selenium is essential in small amounts for cellular function and is used in glassmaking and electronics.", 
+          gridRow: 4, 
+          gridCol: 16, 
+        }, 
+        { 
+          number: 35, 
+          symbol: "Br", 
+          name: "Bromine", 
+          unit: "79.904 u", 
+          image: "https://images-of-elements.com/bromine.jpg", 
+          description: 
+            "Bromine is a reddish-brown liquid at room temperature, used in flame retardants and photography.", 
+          gridRow: 4, 
+          gridCol: 17, 
+        }, 
+        { 
+          number: 36, 
+          symbol: "Kr", 
+          name: "Krypton", 
+          unit: "83.798 u", 
+          image: "https://images-of-elements.com/krypton.jpg", 
+          description: 
+            "Krypton is a noble gas used in high-performance lighting and photography flashes.", 
+          gridRow: 4, 
+          gridCol: 18, 
+        }, 
+        { 
+          number: 37, 
+          symbol: "Rb", 
+          name: "Rubidium", 
+          unit: "85.468 u", 
+          image: "https://images-of-elements.com/rubidium.jpg", 
+          description: 
+            "Rubidium is a soft, highly reactive metal used in research and specialty glasses.", 
+          gridRow: 5, 
+          gridCol: 1, 
+        }, 
+        { 
+          number: 38, 
+          symbol: "Sr", 
+          name: "Strontium", 
+          unit: "87.62 u", 
+          image: "https://images-of-elements.com/strontium.jpg", 
+          description: 
+            "Strontium is used in fireworks for red coloring and in medical imaging.", 
+          gridRow: 5, 
+          gridCol: 2, 
+        }, 
+        { 
+          number: 39, 
+          symbol: "Y", 
+          name: "Yttrium", 
+          unit: "88.906 u", 
+          image: "https://images-of-elements.com/yttrium.jpg", 
+          description: 
+            "Yttrium is a rare earth metal used in LEDs, lasers, and superconductors.", 
+          gridRow: 5, 
+          gridCol: 3, 
+        }, 
+        { 
+          number: 40, 
+          symbol: "Zr", 
+          name: "Zirconium", 
+          unit: "91.224 u", 
+          image: "https://images-of-elements.com/zirconium.jpg", 
+          description: 
+            "Zirconium is resistant to corrosion and used in nuclear reactors and ceramics.", 
+          gridRow: 5, 
+          gridCol: 4, 
+        }, 
+        { 
+          number: 41, 
+          symbol: "Nb", 
+          name: "Niobium", 
+          unit: "92.906 u", 
+          image: "https://images-of-elements.com/niobium.jpg", 
+          description: 
+            "Niobium is used in superconducting materials and high-strength steel alloys.", 
+          gridRow: 5, 
+          gridCol: 5, 
+        }, 
+        { 
+          number: 42, 
+          symbol: "Mo", 
+          name: "Molybdenum", 
+          unit: "95.95 u", 
+          image: "https://images-of-elements.com/molybdenum.jpg", 
+          description: 
+            "Molybdenum has a high melting point and is used in steel alloys and enzymes.", 
+          gridRow: 5, 
+          gridCol: 6, 
+        }, 
+        { 
+          number: 43, 
+          symbol: "Tc", 
+          name: "Technetium", 
+          unit: "[98] u", 
+          image: 
+            "https://upload.wikimedia.org/wikipedia/commons/3/37/Technetium-sample.jpg", 
+          description: 
+            "Technetium is a radioactive metal used in medical imaging. It is the first synthetic element.", 
+          gridRow: 5, 
+          gridCol: 7, 
+        }, 
+        { 
+          number: 44, 
+          symbol: "Ru", 
+          name: "Ruthenium", 
+          unit: "101.07 u", 
+          image: "https://images-of-elements.com/ruthenium.jpg", 
+          description: 
+            "Ruthenium is a rare metal used in electronics and as a catalyst.", 
+          gridRow: 5, 
+          gridCol: 8, 
+        }, 
+        { 
+          number: 45, 
+          symbol: "Rh", 
+          name: "Rhodium", 
+          unit: "102.91 u", 
+          image: 
+            "https://upload.wikimedia.org/wikipedia/commons/9/98/Rhodium_powder_pressed_melted.jpg", 
+          description: 
+            "Rhodium is a corrosion-resistant metal used in catalytic converters and jewelry.", 
+          gridRow: 5, 
+          gridCol: 9, 
+        }, 
+        { 
+          number: 46, 
+          symbol: "Pd", 
+          name: "Palladium", 
+          unit: "106.42 u", 
+          image: "https://images-of-elements.com/palladium.jpg", 
+          description: 
+            "Palladium is used in electronics, jewelry, and automotive catalysts.", 
+          gridRow: 5, 
+          gridCol: 10, 
+        }, 
+        { 
+          number: 47, 
+          symbol: "Ag", 
+          name: "Silver", 
+          unit: "107.87 u", 
+          image: "https://images-of-elements.com/silver.jpg", 
+          description: 
+            "Silver is a highly conductive precious metal used in coins, jewelry, and electronics.", 
+          gridRow: 5, 
+          gridCol: 11, 
+        }, 
+        { 
+          number: 48, 
+          symbol: "Cd", 
+          name: "Cadmium", 
+          unit: "112.41 u", 
+          image: "https://images-of-elements.com/cadmium.jpg", 
+          description: 
+            "Cadmium is used in batteries, pigments, and coatings, but is toxic in large amounts.", 
+          gridRow: 5, 
+          gridCol: 12, 
+        }, 
+        { 
+          number: 49, 
+          symbol: "In", 
+          name: "Indium", 
+          unit: "114.82 u", 
+          image: "https://images-of-elements.com/indium.jpg", 
+          description: 
+            "Indium is used in touchscreens, semiconductors, and low-melting alloys.", 
+          gridRow: 5, 
+          gridCol: 13, 
+        }, 
+        { 
+          number: 50, 
+          symbol: "Sn", 
+          name: "Tin", 
+          unit: "118.71 u", 
+          image: "https://images-of-elements.com/tin.jpg", 
+          description: 
+            "Tin is a corrosion-resistant metal used in coatings (tin cans) and solder.", 
+          gridRow: 5, 
+          gridCol: 14, 
+        }, 
+        { 
+          number: 51, 
+          symbol: "Sb", 
+          name: "Antimony", 
+          unit: "121.76 u", 
+          image: "https://images-of-elements.com/antimony.jpg", 
+          description: 
+            "Antimony is a metalloid used in flame retardants, batteries, and low-friction metals.", 
+          gridRow: 5, 
+          gridCol: 15, 
+        }, 
+        { 
+          number: 52, 
+          symbol: "Te", 
+          name: "Tellurium", 
+          unit: "127.60 u", 
+          image: "https://images-of-elements.com/tellurium.jpg", 
+          description: 
+            "Tellurium is a brittle metalloid used in semiconductors and solar panels.", 
+          gridRow: 5, 
+          gridCol: 16, 
+        }, 
+        { 
+          number: 53, 
+          symbol: "I", 
+          name: "Iodine", 
+          unit: "126.90 u", 
+          image: "https://images-of-elements.com/iodine.jpg", 
+          description: 
+            "Iodine is a dark purple solid essential to thyroid function and used in antiseptics.", 
+          gridRow: 5, 
+          gridCol: 17, 
+        }, 
+        { 
+          number: 54, 
+          symbol: "Xe", 
+          name: "Xenon", 
+          unit: "131.29 u", 
+          image: "https://images-of-elements.com/xenon.jpg", 
+          description: 
+            "Xenon is a noble gas used in lighting, anesthesia, and ion propulsion systems.", 
+          gridRow: 5, 
+          gridCol: 18, 
+        }, 
+        { 
+          number: 55, 
+          symbol: "Cs", 
+          name: "Cesium", 
+          unit: "132.91 u", 
+          image: 
+            "https://upload.wikimedia.org/wikipedia/commons/3/3d/Cesium.jpg", 
+          description: 
+            "Cesium is a highly reactive metal used in atomic clocks and oil drilling fluids.", 
+          gridRow: 6, 
+          gridCol: 1, 
+        }, 
+        { 
+          number: 56, 
+          symbol: "Ba", 
+          name: "Barium", 
+          unit: "137.33 u", 
+          image: "https://images-of-elements.com/barium.jpg", 
+          description: 
+            "Barium is used in contrast agents for medical imaging and in fireworks for green colors.", 
+          gridRow: 6, 
+          gridCol: 2, 
+        }, 
+        { 
+          number: 57, 
+          symbol: "La", 
+          name: "Lanthanum", 
+          unit: "138.91 u", 
+          image: "https://images-of-elements.com/lanthanum.jpg", 
+          description: 
+            "Lanthanum is the first of the lanthanides and is used in camera lenses and batteries.", 
+          gridRow: 6, 
+          gridCol: 3, 
+        }, 
+        { 
+          number: 58, 
+          symbol: "Ce", 
+          name: "Cerium", 
+          unit: "140.12 u", 
+          image: "https://images-of-elements.com/cerium.jpg", 
+          description: 
+            "Cerium is used in catalytic converters and glass polishing.", 
+          gridRow: 9, 
+          gridCol: 4, 
+        }, 
+        { 
+          number: 59, 
+          symbol: "Pr", 
+          name: "Praseodymium", 
+          unit: "140.91 u", 
+          image: "https://images-of-elements.com/praseodymium.jpg", 
+          description: 
+            "Praseodymium is used in magnets, glasses, and aircraft engines.", 
+          gridRow: 9, 
+          gridCol: 5, 
+        }, 
+        { 
+          number: 60, 
+          symbol: "Nd", 
+          name: "Neodymium", 
+          unit: "144.24 u", 
+          image: "https://images-of-elements.com/neodymium.jpg", 
+          description: 
+            "Neodymium is a rare earth metal used in strong permanent magnets.", 
+          gridRow: 9, 
+          gridCol: 6, 
+        }, 
+        { 
+          number: 61, 
+          symbol: "Pm", 
+          name: "Promethium", 
+          unit: "[145] u", 
+          image: "https://images-of-elements.com/promethium.jpg", 
+          description: 
+            "Promethium is a radioactive rare earth metal used in luminous paint and nuclear batteries.", 
+          gridRow: 9, 
+          gridCol: 7, 
+        }, 
+        { 
+          number: 62, 
+          symbol: "Sm", 
+          name: "Samarium", 
+          unit: "150.36 u", 
+          image: "https://images-of-elements.com/samarium.jpg", 
+          description: 
+            "Samarium is used in magnets, nuclear reactors, and lasers.", 
+          gridRow: 9, 
+          gridCol: 8, 
+        }, 
+        { 
+          number: 63, 
+          symbol: "Eu", 
+          name: "Europium", 
+          unit: "151.96 u", 
+          image: "https://images-of-elements.com/europium.jpg", 
+          description: 
+            "Europium is used in fluorescent lamps and as a red/blue phosphor in TV screens.", 
+          gridRow: 9, 
+          gridCol: 9, 
+        }, 
+        { 
+          number: 64, 
+          symbol: "Gd", 
+          name: "Gadolinium", 
+          unit: "157.25 u", 
+          image: "https://images-of-elements.com/gadolinium.jpg", 
+          description: 
+            "Gadolinium is used in MRI contrast agents and neutron radiography.", 
+          gridRow: 9, 
+          gridCol: 10, 
+        }, 
+        { 
+          number: 65, 
+          symbol: "Tb", 
+          name: "Terbium", 
+          unit: "158.93 u", 
+          image: "https://images-of-elements.com/terbium.jpg", 
+          description: 
+            "Terbium is used in green phosphors for displays and in solid-state devices.", 
+          gridRow: 9, 
+          gridCol: 11, 
+        }, 
+        { 
+          number: 66, 
+          symbol: "Dy", 
+          name: "Dysprosium", 
+          unit: "162.50 u", 
+          image: "https://images-of-elements.com/dysprosium.jpg", 
+          description: 
+            "Dysprosium is used in high-performance magnets and nuclear reactors.", 
+          gridRow: 9, 
+          gridCol: 12, 
+        }, 
+        { 
+          number: 67, 
+          symbol: "Ho", 
+          name: "Holmium", 
+          unit: "164.93 u", 
+          image: "https://images-of-elements.com/holmium.jpg", 
+          description: 
+            "Holmium has the highest magnetic strength of any element and is used in magnets and lasers.", 
+          gridRow: 9, 
+          gridCol: 13, 
+        }, 
+        { 
+          number: 68, 
+          symbol: "Er", 
+          name: "Erbium", 
+          unit: "167.26 u", 
+          image: "https://images-of-elements.com/erbium.jpg", 
+          description: 
+            "Erbium is used in fiber-optic communication systems and lasers.", 
+          gridRow: 9, 
+          gridCol: 14, 
+        }, 
+        { 
+          number: 69, 
+          symbol: "Tm", 
+          name: "Thulium", 
+          unit: "168.93 u", 
+          image: "https://images-of-elements.com/thulium.jpg", 
+          description: 
+            "Thulium is the least abundant lanthanide and is used in portable X-ray machines.", 
+          gridRow: 9, 
+          gridCol: 15, 
+        }, 
+        { 
+          number: 70, 
+          symbol: "Yb", 
+          name: "Ytterbium", 
+          unit: "173.05 u", 
+          image: "https://images-of-elements.com/ytterbium.jpg", 
+          description: 
+            "Ytterbium is used in atomic clocks and stress gauges for earthquake prediction.", 
+          gridRow: 9, 
+          gridCol: 16, 
+        }, 
+        { 
+          number: 71, 
+          symbol: "Lu", 
+          name: "Lutetium", 
+          unit: "174.97 u", 
+          image: "https://images-of-elements.com/lutetium.jpg", 
+          description: 
+            "Lutetium is used in PET scan detectors and catalysts in oil refining.", 
+          gridRow: 9, 
+          gridCol: 17, 
+        }, 
+        { 
+          number: 72, 
+          symbol: "Hf", 
+          name: "Hafnium", 
+          unit: "178.49 u", 
+          image: "https://images-of-elements.com/hafnium.jpg", 
+          description: 
+            "Hafnium is used in nuclear reactors and semiconductor manufacturing.", 
+          gridRow: 6, 
+          gridCol: 4, 
+        }, 
+        { 
+          number: 73, 
+          symbol: "Ta", 
+          name: "Tantalum", 
+          unit: "180.95 u", 
+          image: "https://images-of-elements.com/tantalum.jpg", 
+          description: 
+            "Tantalum is corrosion-resistant and used in capacitors and surgical implants.", 
+          gridRow: 6, 
+          gridCol: 5, 
+        }, 
+        { 
+          number: 74, 
+          symbol: "W", 
+          name: "Tungsten", 
+          unit: "183.84 u", 
+          image: "https://images-of-elements.com/tungsten.jpg", 
+          description: 
+            "Tungsten has the highest melting point of all metals and is used in filaments and cutting tools.", 
+          gridRow: 6, 
+          gridCol: 6, 
+        }, 
+        { 
+          number: 75, 
+          symbol: "Re", 
+          name: "Rhenium", 
+          unit: "186.21 u", 
+          image: "https://images-of-elements.com/rhenium.jpg", 
+          description: 
+            "Rhenium is used in high-temperature superalloys and jet engines.", 
+          gridRow: 6, 
+          gridCol: 7, 
+        }, 
+        { 
+          number: 76, 
+          symbol: "Os", 
+          name: "Osmium", 
+          unit: "190.23 u", 
+          image: "https://images-of-elements.com/osmium.jpg", 
+          description: 
+            "Osmium is the densest naturally occurring element and is used in fountain pen nibs and electrical contacts.", 
+          gridRow: 6, 
+          gridCol: 8, 
+        }, 
+        { 
+          number: 77, 
+          symbol: "Ir", 
+          name: "Iridium", 
+          unit: "192.22 u", 
+          image: "https://images-of-elements.com/iridium.jpg", 
+          description: 
+            "Iridium is a corrosion-resistant metal used in spark plugs and crucibles.", 
+          gridRow: 6, 
+          gridCol: 9, 
+        }, 
+        { 
+          number: 78, 
+          symbol: "Pt", 
+          name: "Platinum", 
+          unit: "195.08 u", 
+          image: "https://images-of-elements.com/platinum.jpg", 
+          description: 
+            "Platinum is a precious metal used in catalytic converters, jewelry, and electronics.", 
+          gridRow: 6, 
+          gridCol: 10, 
+        }, 
+        { 
+          number: 79, 
+          symbol: "Au", 
+          name: "Gold", 
+          unit: "196.97 u", 
+          image: "https://images-of-elements.com/gold.jpg", 
+          description: 
+            "Gold is a soft, valuable metal used in electronics, dentistry, and currency.", 
+          gridRow: 6, 
+          gridCol: 11, 
+        }, 
+        { 
+          number: 80, 
+          symbol: "Hg", 
+          name: "Mercury", 
+          unit: "200.59 u", 
+          image: "https://images-of-elements.com/mercury.jpg", 
+          description: 
+            "Mercury is a liquid metal used in thermometers, barometers, and fluorescent lamps.", 
+          gridRow: 6, 
+          gridCol: 12, 
+        }, 
+        { 
+          number: 81, 
+          symbol: "Tl", 
+          name: "Thallium", 
+          unit: "204.38 u", 
+          image: "https://images-of-elements.com/thallium.jpg", 
+          description: 
+            "Thallium is a soft, toxic metal used in electronics and optical lenses.", 
+          gridRow: 6, 
+          gridCol: 13, 
+        }, 
+        { 
+          number: 82, 
+          symbol: "Pb", 
+          name: "Lead", 
+          unit: "207.2 u", 
+          image: "https://images-of-elements.com/lead.jpg", 
+          description: 
+            "Lead is a dense, soft metal used in batteries, shielding, and construction materials.", 
+          gridRow: 6, 
+          gridCol: 14, 
+        }, 
+        { 
+          number: 83, 
+          symbol: "Bi", 
+          name: "Bismuth", 
+          unit: "208.98 u", 
+          image: "https://images-of-elements.com/bismuth.jpg", 
+          description: 
+            "Bismuth is a brittle metal used in cosmetics, medications, and low-melting alloys.", 
+          gridRow: 6, 
+          gridCol: 15, 
+        }, 
+        { 
+          number: 84, 
+          symbol: "Po", 
+          name: "Polonium", 
+          unit: "[209] u", 
+          image: "https://images-of-elements.com/polonium.jpg", 
+          description: 
+            "Polonium is a rare, radioactive metalloid used as a heat source in space equipment.", 
+          gridRow: 6, 
+          gridCol: 16, 
+        }, 
+        { 
+          number: 85, 
+          symbol: "At", 
+          name: "Astatine", 
+          unit: "[210] u", 
+          image: "https://images-of-elements.com/astatine.jpg", 
+          description: 
+            "Astatine is a rare, radioactive halogen with potential applications in cancer treatment.", 
+          gridRow: 6, 
+          gridCol: 17, 
+        }, 
+        { 
+          number: 86, 
+          symbol: "Rn", 
+          name: "Radon", 
+          unit: "[222] u", 
+          image: "https://images-of-elements.com/radon.jpg", 
+          description: 
+            "Radon is a radioactive noble gas that occurs naturally from the decay of uranium.", 
+          gridRow: 6, 
+          gridCol: 18, 
+        }, 
+        { 
+          number: 87, 
+          symbol: "Fr", 
+          name: "Francium", 
+          unit: "[223] u", 
+          image: "https://images-of-elements.com/francium.jpg", 
+          description: 
+            "Francium is an extremely rare and radioactive alkali metal with a very short half-life.", 
+          gridRow: 7, 
+          gridCol: 1, 
+        }, 
+        { 
+          number: 88, 
+          symbol: "Ra", 
+          name: "Radium", 
+          unit: "[226] u", 
+          image: "https://images-of-elements.com/radium.jpg", 
+          description: 
+            "Radium is a highly radioactive alkaline earth metal once used in luminous paints.", 
+          gridRow: 7, 
+          gridCol: 2, 
+        }, 
+        { 
+          number: 89, 
+          symbol: "Ac", 
+          name: "Actinium", 
+          unit: "[227] u", 
+          image: "https://images-of-elements.com/actinium.jpg", 
+          description: 
+            "Actinium is a soft, radioactive metal used as a neutron source.", 
+          gridRow: 7, 
+          gridCol: 3, 
+        }, 
+        { 
+          number: 90, 
+          symbol: "Th", 
+          name: "Thorium", 
+          unit: "232.04 u", 
+          image: 
+            "https://upload.wikimedia.org/wikipedia/commons/1/13/Thorium_sample_0.1g.jpg", 
+          description: 
+            "Thorium is a radioactive metal that could be used as fuel in nuclear reactors.", 
+          gridRow: 10, 
+          gridCol: 4, 
+        }, 
+        { 
+          number: 91, 
+          symbol: "Pa", 
+          name: "Protactinium", 
+          unit: "231.04 u", 
+          image: "https://images-of-elements.com/protactinium.jpg", 
+          description: 
+            "Protactinium is a rare and radioactive metal with limited applications in research.", 
+          gridRow: 10, 
+          gridCol: 5, 
+        }, 
+        { 
+          number: 92, 
+          symbol: "U", 
+          name: "Uranium", 
+          unit: "238.03 u", 
+          image: 
+            "https://upload.wikimedia.org/wikipedia/commons/d/d8/HEUraniumC.jpg", 
+          description: 
+            "Uranium is a heavy, radioactive metal used as fuel in nuclear power plants and weapons.", 
+          gridRow: 10, 
+          gridCol: 6, 
+        }, 
+        { 
+          number: 93, 
+          symbol: "Np", 
+          name: "Neptunium", 
+          unit: "[237] u", 
+          image: 
+            "https://upload.wikimedia.org/wikipedia/en/a/a3/1g_of_neptunium_metal.jpg", 
+          description: 
+            "Neptunium is a radioactive metal produced in nuclear reactors and has potential use in weapons.", 
+          gridRow: 10, 
+          gridCol: 7, 
+        }, 
+        { 
+          number: 94, 
+          symbol: "Pu", 
+          name: "Plutonium", 
+          unit: "[244] u", 
+          image: 
+            "https://upload.wikimedia.org/wikipedia/commons/0/0f/Plutonium_ring.jpg", 
+          description: 
+            "Plutonium is a radioactive element used in nuclear weapons and reactors.", 
+          gridRow: 10, 
+          gridCol: 8, 
+        }, 
+        { 
+          number: 95, 
+          symbol: "Am", 
+          name: "Americium", 
+          unit: "[243] u", 
+          image: 
+            "https://upload.wikimedia.org/wikipedia/commons/e/ee/Americium_microscope.jpg", 
+          description: 
+            "Americium is a synthetic radioactive element used in smoke detectors and neutron sources.", 
+          gridRow: 10, 
+          gridCol: 9, 
+        }, 
+        { 
+          number: 96, 
+          symbol: "Cm", 
+          name: "Curium", 
+          unit: "[247] u", 
+          image: "https://images-of-elements.com/curium.jpg", 
+          description: 
+            "Curium is a synthetic metal used in space missions as a power source.", 
+          gridRow: 10, 
+          gridCol: 10, 
+        }, 
+        { 
+          number: 97, 
+          symbol: "Bk", 
+          name: "Berkelium", 
+          unit: "[247] u", 
+          image: "https://images-of-elements.com/berkelium.jpg", 
+          description: 
+            "Berkelium is a synthetic element used only in scientific research.", 
+          gridRow: 10, 
+          gridCol: 11, 
+        }, 
+        { 
+          number: 98, 
+          symbol: "Cf", 
+          name: "Californium", 
+          unit: "[251] u", 
+          image: "https://images-of-elements.com/californium.jpg", 
+          description: 
+            "Californium is a radioactive metal used in neutron moisture gauges and nuclear reactors.", 
+          gridRow: 10, 
+          gridCol: 12, 
+        }, 
+        { 
+          number: 99, 
+          symbol: "Es", 
+          name: "Einsteinium", 
+          unit: "[252] u", 
+          image: 
+            "https://upload.wikimedia.org/wikipedia/commons/5/55/Einsteinium.jpg", 
+          description: 
+            "Einsteinium is a synthetic radioactive metal discovered in nuclear fallout.", 
+          gridRow: 10, 
+          gridCol: 13, 
+        }, 
+        { 
+          number: 100, 
+          symbol: "Fm", 
+          name: "Fermium", 
+          unit: "[257] u", 
+          image: 
+            "https://upload.wikimedia.org/wikipedia/commons/9/9e/Fermium-Ytterbium_Alloy.jpg", 
+          description: 
+            "Fermium is a synthetic element used in scientific research.", 
+          gridRow: 10, 
+          gridCol: 14, 
+        }, 
+        { 
+          number: 101, 
+          symbol: "Md", 
+          name: "Mendelevium", 
+          unit: "[258] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Mendelevium-L.jpg?6.0.4.2", 
+          description: 
+            "Mendelevium is a synthetic radioactive metal, named after Dmitri Mendeleev, the creator of the periodic table.", 
+          gridRow: 10, 
+          gridCol: 15, 
+        }, 
+        { 
+          number: 102, 
+          symbol: "No", 
+          name: "Nobelium", 
+          unit: "[259] u", 
+          image: "https://images-of-elements.com/nobelium.jpg", 
+          description: 
+            "Nobelium is a radioactive synthetic element named after Alfred Nobel, used in scientific research.", 
+          gridRow: 10, 
+          gridCol: 16, 
+        }, 
+        { 
+          number: 103, 
+          symbol: "Lr", 
+          name: "Lawrencium", 
+          unit: "[266] u", 
+          image: "https://images-of-elements.com/lawrencium.jpg", 
+          description: 
+            "Lawrencium is a synthetic radioactive metal named after Ernest Lawrence, used in atomic research.", 
+          gridRow: 10, 
+          gridCol: 17, 
+        }, 
+        { 
+          number: 104, 
+          symbol: "Rf", 
+          name: "Rutherfordium", 
+          unit: "[267] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Rutherfordium-L.jpg?6.0.4.2", 
+          description: 
+            "Rutherfordium is a synthetic element named after physicist Ernest Rutherford, used for research.", 
+          gridRow: 7, 
+          gridCol: 4, 
+        }, 
+        { 
+          number: 105, 
+          symbol: "Db", 
+          name: "Dubnium", 
+          unit: "[270] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Dubnium-L.jpg?6.0.4.2", 
+          description: 
+            "Dubnium is a synthetic element named after Dubna, Russia, where it was discovered.", 
+          gridRow: 7, 
+          gridCol: 5, 
+        }, 
+        { 
+          number: 106, 
+          symbol: "Sg", 
+          name: "Seaborgium", 
+          unit: "[271] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Seaborgium-L.jpg?6.0.4.2", 
+          description: 
+            "Seaborgium is a synthetic element named after Glenn T. Seaborg, a pioneer in nuclear chemistry.", 
+          gridRow: 7, 
+          gridCol: 6, 
+        }, 
+        { 
+          number: 107, 
+          symbol: "Bh", 
+          name: "Bohrium", 
+          unit: "[270] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Bohrium-L.jpg?6.0.4.2", 
+          description: 
+            "Bohrium is a synthetic element named after physicist Niels Bohr.", 
+          gridRow: 7, 
+          gridCol: 7, 
+        }, 
+        { 
+          number: 108, 
+          symbol: "Hs", 
+          name: "Hassium", 
+          unit: "[277] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Hassium-L.jpg?6.0.4.2", 
+          description: 
+            "Hassium is a synthetic element named after the German state of Hesse.", 
+          gridRow: 7, 
+          gridCol: 8, 
+        }, 
+        { 
+          number: 109, 
+          symbol: "Mt", 
+          name: "Meitnerium", 
+          unit: "[278] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Meitnerium-L.jpg?6.0.4.2", 
+          description: 
+            "Meitnerium is a synthetic element named after physicist Lise Meitner.", 
+          gridRow: 7, 
+          gridCol: 9, 
+        }, 
+        { 
+          number: 110, 
+          symbol: "Ds", 
+          name: "Darmstadtium", 
+          unit: "[281] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Darmstadtium-L.jpg?6.0.4.2", 
+          description: 
+            "Darmstadtium is a synthetic element named after Darmstadt, Germany, where it was first produced.", 
+          gridRow: 7, 
+          gridCol: 10, 
+        }, 
+        { 
+          number: 111, 
+          symbol: "Rg", 
+          name: "Roentgenium", 
+          unit: "[282] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Roentgenium-L.jpg?6.0.4.2", 
+          description: 
+            "Roentgenium is a synthetic element named after Wilhelm Röntgen, discoverer of X-rays.", 
+          gridRow: 7, 
+          gridCol: 11, 
+        }, 
+        { 
+          number: 112, 
+          symbol: "Cn", 
+          name: "Copernicium", 
+          unit: "[285] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Copernicium-L.jpg?6.0.4.2", 
+          description: 
+            "Copernicium is a synthetic element named after astronomer Nicolaus Copernicus.", 
+          gridRow: 7, 
+          gridCol: 12, 
+        }, 
+        { 
+          number: 113, 
+          symbol: "Nh", 
+          name: "Nihonium", 
+          unit: "[286] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Nihonium-L.jpg?6.0.4.2", 
+          description: 
+            "Nihonium is a synthetic element discovered by Japanese scientists, named after Japan (Nihon).", 
+          gridRow: 7, 
+          gridCol: 13, 
+        }, 
+        { 
+          number: 114, 
+          symbol: "Fl", 
+          name: "Flerovium", 
+          unit: "[289] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Flerovium-L.jpg?6.0.4.2", 
+          description: 
+            "Flerovium is a synthetic element named after the Flerov Laboratory of Nuclear Reactions.", 
+          gridRow: 7, 
+          gridCol: 14, 
+        }, 
+        { 
+          number: 115, 
+          symbol: "Mc", 
+          name: "Moscovium", 
+          unit: "[290] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Moscovium-L.jpg?6.0.4.2", 
+          description: 
+            "Moscovium is a synthetic element named after Moscow, Russia.", 
+          gridRow: 7, 
+          gridCol: 15, 
+        }, 
+        { 
+          number: 116, 
+          symbol: "Lv", 
+          name: "Livermorium", 
+          unit: "[293] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Livermorium-L.jpg?6.0.4.2", 
+          description: 
+            "Livermorium is a synthetic element named after the Lawrence Livermore National Laboratory.", 
+          gridRow: 7, 
+          gridCol: 16, 
+        }, 
+        { 
+          number: 117, 
+          symbol: "Ts", 
+          name: "Tennessine", 
+          unit: "[294] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Tennessine-L.jpg?6.0.4.2", 
+          description: 
+            "Tennessine is a synthetic element named after the U.S. state of Tennessee.", 
+          gridRow: 7, 
+          gridCol: 17, 
+        }, 
+        { 
+          number: 118, 
+          symbol: "Og", 
+          name: "Oganesson", 
+          unit: "[294] u", 
+          image: 
+            "https://periodic-table.rsc.org/Content/Images/Elements/Oganesson-L.jpg?6.0.4.2", 
+          description: 
+            "Oganesson is a synthetic noble gas named after Russian physicist Yuri Oganessian.", 
+          gridRow: 7, 
+          gridCol: 18, 
+        }, 
+      ]; 
+ 
+      const ptable = document.getElementById("ptable"); 
+ 
+      elements.forEach((el) => { 
+        const div = document.createElement("div"); 
+        div.classList.add("element"); 
+        // set grid position 
+        div.style.gridRow = el.gridRow; 
+        div.style.gridColumn = el.gridCol; 
+ 
+        // content 
+        const spanNum = document.createElement("div"); 
+        spanNum.textContent = el.number; 
+        const spanSym = document.createElement("div"); 
+        spanSym.textContent = el.symbol; 
+        div.appendChild(spanNum); 
+        div.appendChild(spanSym); 
+ 
+        // optionally small image inside cell 
+        const img = document.createElement("img"); 
+        img.src = el.image; 
+        img.alt = el.name; 
+        img.onerror = function () { 
+          // fallback in case image fails 
+          this.style.display = "none"; 
+        }; 
+        div.appendChild(img); 
+ 
+        // click to open info 
+        div.addEventListener("click", () => { 
+          showInfo(el); 
+        }); 
+ 
+        ptable.appendChild(div); 
+      }); 
+ 
+      const overlay = document.getElementById("overlay"); 
+      const infoPanel = document.getElementById("infoPanel"); 
+ 
+      function showInfo(el) { 
+        document.getElementById("elemName").textContent = el.name; 
+        document.getElementById("elemSymbol").textContent = el.symbol; 
+        document.getElementById("elemNumber").textContent = el.number; 
+        document.getElementById("elemUnit").textContent = el.unit; 
+        document.getElementById("elemDesc").textContent = el.description; 
+        const imgEl = document.getElementById("elemImage"); 
+        imgEl.src = el.image; 
+        imgEl.alt = el.name; 
+        imgEl.onerror = function () { 
+          this.style.display = "none"; 
+        }; 
+ 
+        overlay.style.display = "block"; 
+        infoPanel.style.display = "block"; 
+      } 
+ 
+      function hideInfo() { 
+        overlay.style.display = "none"; 
+        infoPanel.style.display = "none"; 
+      } 
+    </script> 
+  </body> 
+</html>
